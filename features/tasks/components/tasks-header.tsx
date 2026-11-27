@@ -9,9 +9,15 @@ import { easeOut } from "@/lib/motion";
 
 import { STATUS_ORDER } from "../constants";
 import { useTasksStore } from "../store";
+import type { TaskItem } from "../types";
 
-export function TasksHeader() {
-  const tasks = useTasksStore((state) => state.tasks);
+export function TasksHeader({
+  tasks,
+  workspaceName,
+}: {
+  tasks: TaskItem[];
+  workspaceName: string;
+}) {
   const openCreate = useTasksStore((state) => state.openCreate);
 
   const total = tasks.length;
@@ -23,7 +29,7 @@ export function TasksHeader() {
       <div className="flex flex-col gap-4 sm:flex-row sm:items-end sm:justify-between">
         <div className="space-y-2">
           <p className="type-label-sm uppercase text-ink-meta">
-            Workspace / College Project / Tasks
+            Workspace / {workspaceName} / Tasks
           </p>
           <h1 className="type-headline-lg text-foreground">Tasks</h1>
           <p className="type-body-md max-w-xl text-ink-body">

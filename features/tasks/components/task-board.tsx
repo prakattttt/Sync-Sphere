@@ -6,22 +6,32 @@ import { useId, useMemo, useState } from "react";
 
 import { Button } from "@/components/ui/button";
 import { cn } from "@/lib/utils";
+import type { Member } from "@/features/workspace/types";
 
 import { STATUS_LABEL, STATUS_ORDER } from "../constants";
 import { filterTasks } from "../lib/filter";
 import { useTasksStore } from "../store";
-import type { TaskStatus } from "../types";
+import type { TaskItem, TaskStatus } from "../types";
 import { TaskColumn } from "./task-column";
 
 /**
  * Three-column board on tablet/desktop. On phones the columns collapse into
  * tabs so one column is shown at a time.
  */
-export function TaskBoard() {
+export function TaskBoard({
+  tasks,
+  members,
+  workspaceId,
+  today,
+}: {
+  tasks: TaskItem[];
+  members: Member[];
+  workspaceId: string;
+  today: string;
+}) {
   const tabsId = useId();
   const [activeStatus, setActiveStatus] = useState<TaskStatus>("in_progress");
 
-  const tasks = useTasksStore((state) => state.tasks);
   const filters = useTasksStore((state) => state.filters);
   const clearFilters = useTasksStore((state) => state.clearFilters);
 
@@ -100,6 +110,10 @@ export function TaskBoard() {
             key={status}
             status={status}
             tasks={byStatus[status]}
+            allTasks={tasks}
+            members={members}
+            workspaceId={workspaceId}
+            today={today}
             active={activeStatus === status}
           />
         ))}

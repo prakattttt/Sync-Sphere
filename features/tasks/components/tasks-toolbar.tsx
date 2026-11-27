@@ -7,20 +7,30 @@ import { Input } from "@/components/ui/input";
 import { Select } from "@/components/ui/select";
 import { cn } from "@/lib/utils";
 
-import { currentUser, members, rooms } from "@/features/workspace/data/mock";
+import type { Member, Room } from "@/features/workspace/types";
 
 import { filterTasks, hasActiveFilters } from "../lib/filter";
 import { useTasksStore } from "../store";
+import type { TaskItem } from "../types";
 
-export function TasksToolbar() {
-  const tasks = useTasksStore((state) => state.tasks);
+export function TasksToolbar({
+  tasks,
+  members,
+  rooms,
+  currentUserId,
+}: {
+  tasks: TaskItem[];
+  members: Member[];
+  rooms: Room[];
+  currentUserId: string;
+}) {
   const filters = useTasksStore((state) => state.filters);
   const setFilters = useTasksStore((state) => state.setFilters);
   const clearFilters = useTasksStore((state) => state.clearFilters);
 
   const active = hasActiveFilters(filters);
   const shown = filterTasks(tasks, filters).length;
-  const mine = filters.assignee === currentUser.id;
+  const mine = filters.assignee === currentUserId;
 
   return (
     <div className="flex flex-col gap-3 lg:flex-row lg:items-center">
@@ -74,7 +84,7 @@ export function TasksToolbar() {
           variant="secondary"
           size="compact"
           aria-pressed={mine}
-          onClick={() => setFilters({ assignee: mine ? "all" : currentUser.id })}
+          onClick={() => setFilters({ assignee: mine ? "all" : currentUserId })}
           className={cn(
             "col-span-2 sm:col-span-1",
             mine &&

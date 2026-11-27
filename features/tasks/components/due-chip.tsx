@@ -17,13 +17,15 @@ const TONE: Record<DueTone, string> = {
 export function DueChip({
   dueDate,
   status,
+  today,
   className,
 }: {
   dueDate: string | null;
   status: TaskStatus;
+  today: string;
   className?: string;
 }) {
-  const due = getDue(dueDate, status);
+  const due = getDue(dueDate, status, today);
   if (!due) return null;
 
   return (

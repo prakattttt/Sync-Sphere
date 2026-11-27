@@ -3,6 +3,7 @@
 import { zodResolver } from "@hookform/resolvers/zod";
 import { Trash2 } from "lucide-react";
 import { AnimatePresence, motion } from "motion/react";
+import { useRouter } from "next/navigation";
 import { useState } from "react";
 import { useForm } from "react-hook-form";
 
@@ -12,17 +13,29 @@ import { Input } from "@/components/ui/input";
 import { Select } from "@/components/ui/select";
 import { Textarea } from "@/components/ui/textarea";
 import { easeOut } from "@/lib/motion";
+import type { Member, Room } from "@/features/workspace/types";
 
-import { members, rooms } from "@/features/workspace/data/mock";
-
+import { createTaskAction, deleteTaskAction, updateTaskAction } from "../actions";
 import { STATUS_LABEL, STATUS_ORDER } from "../constants";
 import { taskFormSchema, type TaskFormValues } from "../schemas";
 import { useTasksStore } from "../store";
-import type { TaskInput, TaskItem, TaskStatus } from "../types";
+import type { TaskItem, TaskStatus } from "../types";
 
 type TaskFormProps =
-  | { mode: "create"; initialStatus: TaskStatus }
-  | { mode: "edit"; task: TaskItem };
+  | {
+      mode: "create";
+      initialStatus: TaskStatus;
+      workspaceId: string;
+      members: Member[];
+      rooms: Room[];
+    }
+  | {
+      mode: "edit";
+      task: TaskItem;
+      workspaceId: string;
+      members: Member[];
+      rooms: Room[];
+    };
 
 function toDefaults(props: TaskFormProps): TaskFormValues {
   if (props.mode === "edit") {
@@ -46,46 +59,76 @@ function toDefaults(props: TaskFormProps): TaskFormValues {
   };
 }
 
-function toInput(values: TaskFormValues): TaskInput {
-  return {
-    title: values.title,
-    description: values.description,
-    status: values.status,
-    assigneeId: values.assigneeId || null,
-    roomSlug: values.roomSlug || null,
-    dueDate: values.dueDate || null,
-  };
-}
-
 /** Create / edit form. Mounted fresh each time the dialog opens. */
-export function TaskForm(props: TaskFormProps) {
+export function TaskForm({ workspaceId, members, rooms, ...props }: TaskFormProps) {
+  const router = useRouter();
   const {
     register,
     handleSubmit,
-    formState: { errors },
+    formState: { errors, isSubmitting },
+    setError,
   } = useForm<TaskFormValues>({
     resolver: zodResolver(taskFormSchema),
-    defaultValues: toDefaults(props),
+    defaultValues: toDefaults({ ...props, workspaceId, members, rooms }),
     mode: "onTouched",
   });
 
   const [confirmingDelete, setConfirmingDelete] = useState(false);
+  const [deleting, setDeleting] = useState(false);
 
-  const addTask = useTasksStore((state) => state.addTask);
-  const updateTask = useTasksStore((state) => state.updateTask);
-  const deleteTask = useTasksStore((state) => state.deleteTask);
   const closeDialog = useTasksStore((state) => state.closeDialog);
 
   const editing = props.mode === "edit";
 
-  const onSubmit = handleSubmit((values) => {
-    if (props.mode === "edit") {
-      updateTask(props.task.id, toInput(values));
-    } else {
-      addTask(toInput(values));
+  const onSubmit = handleSubmit(async (values) => {
+    try {
+      const result =
+        props.mode === "edit"
+          ? await updateTaskAction({ workspaceId, taskId: props.task.id, ...values })
+          : await createTaskAction({ workspaceId, ...values });
+      if (!result.ok) {
+        if (
+          result.field === "title" ||
+          result.field === "description" ||
+          result.field === "status" ||
+          result.field === "assigneeId" ||
+          result.field === "roomSlug" ||
+          result.field === "dueDate"
+        ) {
+          setError(result.field, { message: result.message });
+        } else {
+          setError("root.server", { message: result.message });
+        }
+        return;
+      }
+      closeDialog();
+      router.refresh();
+    } catch (reason) {
+      console.error("[task save]", reason);
+      setError("root.server", { message: "Couldn't save the task. Try again." });
     }
-    closeDialog();
   });
+
+  const removeTask = async () => {
+    if (props.mode !== "edit" || deleting) return;
+    setDeleting(true);
+    try {
+      const result = await deleteTaskAction({ workspaceId, taskId: props.task.id });
+      if (!result.ok) {
+        setError("root.server", { message: result.message });
+        setConfirmingDelete(false);
+        return;
+      }
+      closeDialog();
+      router.refresh();
+    } catch (reason) {
+      console.error("[task delete]", reason);
+      setError("root.server", { message: "Couldn't delete the task. Try again." });
+      setConfirmingDelete(false);
+    } finally {
+      setDeleting(false);
+    }
+  };
 
   return (
     <form onSubmit={onSubmit} noValidate className="space-y-4">
@@ -157,6 +200,12 @@ export function TaskForm(props: TaskFormProps) {
         </FormField>
       </div>
 
+      {errors.root?.server?.message ? (
+        <p role="alert" className="text-sm text-destructive">
+          {errors.root.server.message}
+        </p>
+      ) : null}
+
       <div className="flex flex-wrap items-center justify-between gap-3 border-t pt-4">
         <div className="min-h-9">
           <AnimatePresence mode="wait" initial={false}>
@@ -171,6 +220,7 @@ export function TaskForm(props: TaskFormProps) {
                 <Button
                   variant="ghost"
                   size="compact"
+                  disabled={deleting || isSubmitting}
                   onClick={() => setConfirmingDelete(true)}
                   className="-ml-3 text-destructive hover:bg-destructive-container"
                 >
@@ -193,10 +243,10 @@ export function TaskForm(props: TaskFormProps) {
                 <span className="text-[13px] text-foreground">Delete this task?</span>
                 <Button
                   size="compact"
-                  onClick={() => {
-                    if (props.mode === "edit") deleteTask(props.task.id);
-                    closeDialog();
-                  }}
+                  disabled={deleting || isSubmitting}
+                  loading={deleting}
+                  loadingText="Deleting…"
+                  onClick={() => void removeTask()}
                   className="bg-destructive text-destructive-foreground hover:bg-destructive/90"
                 >
                   Delete
@@ -204,6 +254,7 @@ export function TaskForm(props: TaskFormProps) {
                 <Button
                   variant="secondary"
                   size="compact"
+                  disabled={deleting || isSubmitting}
                   onClick={() => setConfirmingDelete(false)}
                 >
                   Keep
@@ -214,10 +265,21 @@ export function TaskForm(props: TaskFormProps) {
         </div>
 
         <div className="ml-auto flex gap-2">
-          <Button variant="secondary" size="compact" onClick={closeDialog}>
+          <Button
+            variant="secondary"
+            size="compact"
+            disabled={deleting || isSubmitting}
+            onClick={closeDialog}
+          >
             Cancel
           </Button>
-          <Button type="submit" size="compact">
+          <Button
+            type="submit"
+            size="compact"
+            disabled={deleting || isSubmitting}
+            loading={isSubmitting}
+            loadingText={editing ? "Saving…" : "Creating…"}
+          >
             {editing ? "Save changes" : "Create task"}
           </Button>
         </div>

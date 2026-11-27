@@ -5,8 +5,7 @@ import { motion } from "motion/react";
 import { Avatar } from "@/components/ui/avatar";
 import { easeOut } from "@/lib/motion";
 import { cn } from "@/lib/utils";
-
-import { members } from "@/features/workspace/data/mock";
+import type { Member } from "@/features/workspace/types";
 
 import { useTasksStore } from "../store";
 import type { TaskItem } from "../types";
@@ -17,7 +16,19 @@ import { TaskMoveMenu } from "./task-move-menu";
  * Board card. The title button stretches over the whole card (click to edit);
  * the move menu sits above it. The inner div is natively draggable.
  */
-export function TaskCard({ task }: { task: TaskItem }) {
+export function TaskCard({
+  task,
+  members,
+  workspaceId,
+  today,
+  disabled,
+}: {
+  task: TaskItem;
+  members: Member[];
+  workspaceId: string;
+  today: string;
+  disabled: boolean;
+}) {
   const openEdit = useTasksStore((state) => state.openEdit);
   const setDragging = useTasksStore((state) => state.setDragging);
   const isDragging = useTasksStore((state) => state.draggingId === task.id);
@@ -34,7 +45,7 @@ export function TaskCard({ task }: { task: TaskItem }) {
       className="relative has-[[aria-expanded=true]]:z-30"
     >
       <div
-        draggable
+        draggable={!disabled}
         onDragStart={(event) => {
           event.dataTransfer.setData("text/plain", task.id);
           event.dataTransfer.effectAllowed = "move";
@@ -50,13 +61,20 @@ export function TaskCard({ task }: { task: TaskItem }) {
           <h3 className="min-w-0 flex-1 text-[13px] font-semibold leading-[18px] text-foreground">
             <button
               type="button"
+              disabled={disabled}
               onClick={() => openEdit(task.id)}
               className="text-left outline-none after:absolute after:inset-0 after:content-['']"
             >
               {task.title}
             </button>
           </h3>
-          <TaskMoveMenu taskId={task.id} title={task.title} status={task.status} />
+          <TaskMoveMenu
+            taskId={task.id}
+            workspaceId={workspaceId}
+            title={task.title}
+            status={task.status}
+            disabled={disabled}
+          />
         </div>
 
         {task.description ? (
@@ -73,7 +91,7 @@ export function TaskCard({ task }: { task: TaskItem }) {
           ) : null}
 
           <div className="ml-auto flex shrink-0 items-center gap-2">
-            <DueChip dueDate={task.dueDate} status={task.status} />
+            <DueChip dueDate={task.dueDate} status={task.status} today={today} />
             {assignee ? (
               <span title={assignee.name}>
                 <Avatar initials={assignee.initials} size="sm" />

@@ -3,6 +3,7 @@
 import { useState } from "react";
 
 import { Dialog } from "@/components/ui/dialog";
+import type { Member, Room } from "@/features/workspace/types";
 
 import { useTasksStore } from "../store";
 import type { TaskDialogState, TaskItem } from "../types";
@@ -18,9 +19,18 @@ type Session = {
  * kept in `session` so the content stays stable while the exit animation runs
  * (the store goes back to "closed" immediately on close).
  */
-export function TaskDialog() {
+export function TaskDialog({
+  tasks,
+  workspaceId,
+  members,
+  rooms,
+}: {
+  tasks: TaskItem[];
+  workspaceId: string;
+  members: Member[];
+  rooms: Room[];
+}) {
   const dialog = useTasksStore((state) => state.dialog);
-  const tasks = useTasksStore((state) => state.tasks);
   const closeDialog = useTasksStore((state) => state.closeDialog);
 
   const [session, setSession] = useState<Session | null>(null);
@@ -54,10 +64,20 @@ export function TaskDialog() {
           key={`create-${session.source.status}`}
           mode="create"
           initialStatus={session.source.status}
+          workspaceId={workspaceId}
+          members={members}
+          rooms={rooms}
         />
       ) : null}
       {session?.source.mode === "edit" && session.task ? (
-        <TaskForm key={session.task.id} mode="edit" task={session.task} />
+        <TaskForm
+          key={session.task.id}
+          mode="edit"
+          task={session.task}
+          workspaceId={workspaceId}
+          members={members}
+          rooms={rooms}
+        />
       ) : null}
     </Dialog>
   );

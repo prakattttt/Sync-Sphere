@@ -2,11 +2,14 @@
 
 import { Plus } from "lucide-react";
 import { AnimatePresence } from "motion/react";
-import { useId, useState } from "react";
+import { useRouter } from "next/navigation";
+import { useId, useRef, useState } from "react";
 
 import { StatusChip } from "@/components/ui/status-chip";
 import { cn } from "@/lib/utils";
+import type { Member } from "@/features/workspace/types";
 
+import { moveTaskAction } from "../actions";
 import { STATUS_HINT, STATUS_LABEL } from "../constants";
 import { useTasksStore } from "../store";
 import type { TaskItem, TaskStatus } from "../types";
@@ -15,25 +18,58 @@ import { TaskCard } from "./task-card";
 type TaskColumnProps = {
   status: TaskStatus;
   tasks: TaskItem[];
+  allTasks: TaskItem[];
+  members: Member[];
+  workspaceId: string;
+  today: string;
   /** On phones only the active column is shown; desktop shows all three. */
   active: boolean;
 };
 
 /** One status column. Also a drop target for dragged cards. */
-export function TaskColumn({ status, tasks, active }: TaskColumnProps) {
+export function TaskColumn({
+  status,
+  tasks,
+  allTasks,
+  members,
+  workspaceId,
+  today,
+  active,
+}: TaskColumnProps) {
   const headingId = useId();
   const [over, setOver] = useState(false);
+  const [pending, setPending] = useState(false);
+  const [error, setError] = useState<string | null>(null);
+  const pendingRef = useRef(false);
+  const router = useRouter();
 
-  const moveTask = useTasksStore((state) => state.moveTask);
   const openCreate = useTasksStore((state) => state.openCreate);
   const setDragging = useTasksStore((state) => state.setDragging);
   const draggingId = useTasksStore((state) => state.draggingId);
-  const canDrop = useTasksStore((state) => {
-    const dragged = state.tasks.find((task) => task.id === state.draggingId);
-    return dragged !== undefined && dragged.status !== status;
-  });
+  const dragged = allTasks.find((task) => task.id === draggingId);
+  const canDrop = dragged !== undefined && dragged.status !== status;
 
   const highlight = over && canDrop;
+  const moveTask = async (taskId: string, nextStatus: TaskStatus) => {
+    if (pendingRef.current) return;
+    pendingRef.current = true;
+    setPending(true);
+    setError(null);
+    try {
+      const result = await moveTaskAction({ workspaceId, taskId, status: nextStatus });
+      if (!result.ok) {
+        setError(result.message);
+        return;
+      }
+      router.refresh();
+    } catch (reason) {
+      console.error("[task move]", reason);
+      setError("Couldn't move the task. Try again.");
+    } finally {
+      pendingRef.current = false;
+      setPending(false);
+    }
+  };
 
   return (
     <section
@@ -50,7 +86,7 @@ export function TaskColumn({ status, tasks, active }: TaskColumnProps) {
       onDrop={(event) => {
         event.preventDefault();
         const id = event.dataTransfer.getData("text/plain") || draggingId;
-        if (id) moveTask(id, status);
+        if (id) void moveTask(id, status);
         setOver(false);
         setDragging(null);
       }}
@@ -85,11 +121,23 @@ export function TaskColumn({ status, tasks, active }: TaskColumnProps) {
       </header>
 
       <div className="flex-1 px-2.5 pb-2.5">
+        {error ? (
+          <p role="alert" className="mb-2 px-1 text-xs text-destructive">
+            {error}
+          </p>
+        ) : null}
         {tasks.length > 0 ? (
           <ul className="flex flex-col gap-2.5">
             <AnimatePresence initial={false}>
               {tasks.map((task) => (
-                <TaskCard key={task.id} task={task} />
+                <TaskCard
+                  key={task.id}
+                  task={task}
+                  members={members}
+                  workspaceId={workspaceId}
+                  today={today}
+                  disabled={pending}
+                />
               ))}
             </AnimatePresence>
           </ul>
