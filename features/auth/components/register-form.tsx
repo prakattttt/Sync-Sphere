@@ -115,7 +115,7 @@ export function RegisterForm() {
               <Input
                 {...fieldA11y("register-name", errors.name?.message)}
                 autoComplete="name"
-                placeholder="Ada Lovelace"
+                placeholder="Your name"
                 {...register("name")}
               />
             </FormField>
