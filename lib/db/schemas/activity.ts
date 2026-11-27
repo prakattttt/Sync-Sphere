@@ -17,6 +17,7 @@ export type ActivityAction =
   | "task.assigned"
   | "task.status_changed"
   | "task.completed"
+  | "task.deleted"
   | "document.created"
   | "comment.created";
 

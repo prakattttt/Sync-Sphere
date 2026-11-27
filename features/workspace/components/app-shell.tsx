@@ -8,10 +8,27 @@ import { Button } from "@/components/ui/button";
 import { easeOut } from "@/lib/motion";
 
 import { useShellStore } from "../store";
+import type { CurrentUser, Member, Room, Workspace } from "../types";
+import { ShellDialogs } from "./shell-dialogs";
 import { SidebarContent } from "./sidebar-content";
 import { Topbar } from "./topbar";
 
-export function AppShell({ children }: { children: React.ReactNode }) {
+export type ShellProps = {
+  user: CurrentUser;
+  workspaces: Workspace[];
+  active: Workspace;
+  rooms: Room[];
+  members: Member[];
+  unreadNotifications: number;
+};
+
+export function AppShell({
+  shell,
+  children,
+}: {
+  shell: ShellProps;
+  children: React.ReactNode;
+}) {
   const drawerOpen = useShellStore((state) => state.drawerOpen);
   const closeDrawer = useShellStore((state) => state.closeDrawer);
 
@@ -25,9 +42,14 @@ export function AppShell({ children }: { children: React.ReactNode }) {
     return () => document.removeEventListener("keydown", onKeyDown);
   }, [drawerOpen, closeDrawer]);
 
-  // Never leave the drawer open when the screen is hidden/re-shown.
+  // Never leave the drawer or a dialog open when the screen is hidden/re-shown.
   useLayoutEffect(() => {
-    return () => useShellStore.getState().closeDrawer();
+    return () => {
+      const state = useShellStore.getState();
+      state.closeDrawer();
+      state.setCreateWorkspaceOpen(false);
+      state.setCreateRoomOpen(false);
+    };
   }, []);
 
   return (
@@ -43,7 +65,7 @@ export function AppShell({ children }: { children: React.ReactNode }) {
         aria-label="Sidebar"
         className="sticky top-0 hidden h-dvh border-r bg-sidebar lg:block"
       >
-        <SidebarContent />
+        <SidebarContent shell={shell} />
       </aside>
 
       <AnimatePresence>
@@ -79,18 +101,24 @@ export function AppShell({ children }: { children: React.ReactNode }) {
               >
                 <X aria-hidden />
               </Button>
-              <SidebarContent />
+              <SidebarContent shell={shell} />
             </motion.aside>
           </div>
         ) : null}
       </AnimatePresence>
 
       <div className="flex min-w-0 flex-col">
-        <Topbar />
+        <Topbar
+          workspaceName={shell.active.name}
+          members={shell.members}
+          unreadNotifications={shell.unreadNotifications}
+        />
         <main id="main" className="flex-1">
           {children}
         </main>
       </div>
+
+      <ShellDialogs workspaceId={shell.active.id} />
     </div>
   );
 }

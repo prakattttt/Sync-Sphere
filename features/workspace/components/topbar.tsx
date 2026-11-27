@@ -8,8 +8,8 @@ import { Avatar } from "@/components/ui/avatar";
 import { Button } from "@/components/ui/button";
 import { ROUTES } from "@/lib/constants";
 
-import { members } from "../data/mock";
 import { useShellStore } from "../store";
+import type { Member } from "../types";
 
 /** Breadcrumb label for the current screen. */
 function pageTitle(pathname: string): string {
@@ -22,10 +22,17 @@ function pageTitle(pathname: string): string {
   return "Home";
 }
 
-export function Topbar() {
+export function Topbar({
+  workspaceName,
+  members,
+  unreadNotifications,
+}: {
+  workspaceName: string;
+  members: Member[];
+  unreadNotifications: number;
+}) {
   const pathname = usePathname();
   const openDrawer = useShellStore((state) => state.openDrawer);
-  const online = members.filter((member) => member.online);
 
   return (
     <header className="sticky top-0 z-20 flex h-14 items-center gap-3 border-b bg-background/85 px-4 backdrop-blur md:px-6">
@@ -40,7 +47,7 @@ export function Topbar() {
       </Button>
 
       <nav aria-label="Breadcrumb" className="type-label-md hidden min-w-0 items-center gap-2 sm:flex">
-        <span className="truncate text-ink-meta">College Project</span>
+        <span className="truncate text-ink-meta">{workspaceName}</span>
         <span aria-hidden className="text-ink-meta">
           /
         </span>
@@ -58,9 +65,9 @@ export function Topbar() {
         </kbd>
       </button>
 
-      <div className="hidden items-center md:flex" aria-label={`${online.length} members online`}>
+      <div className="hidden items-center md:flex" aria-label={`${members.length} members`}>
         <div className="flex -space-x-1 [--dot-ring:var(--background)]">
-          {online.slice(0, 3).map((member) => (
+          {members.slice(0, 3).map((member) => (
             <Avatar
               key={member.id}
               initials={member.initials}
@@ -69,16 +76,29 @@ export function Topbar() {
             />
           ))}
         </div>
-        <span className="type-label-sm ml-2 text-ink-meta">{online.length} online</span>
+        <span className="type-label-sm ml-2 text-ink-meta">
+          {members.length} {members.length === 1 ? "member" : "members"}
+        </span>
       </div>
 
       <div className="flex items-center gap-1">
-        <Button variant="ghost" size="icon" aria-label="Notifications, 2 unread" className="relative">
+        <Button
+          variant="ghost"
+          size="icon"
+          aria-label={
+            unreadNotifications > 0
+              ? `Notifications, ${unreadNotifications} unread`
+              : "Notifications"
+          }
+          className="relative"
+        >
           <Bell aria-hidden />
-          <span
-            aria-hidden
-            className="absolute right-2 top-2 size-2 rounded-full border-2 border-background bg-tertiary"
-          />
+          {unreadNotifications > 0 ? (
+            <span
+              aria-hidden
+              className="absolute right-2 top-2 size-2 rounded-full border-2 border-background bg-tertiary"
+            />
+          ) : null}
         </Button>
         <ThemeToggle />
       </div>

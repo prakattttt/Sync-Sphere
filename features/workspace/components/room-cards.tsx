@@ -7,9 +7,9 @@ import Link from "next/link";
 import { ROUTES } from "@/lib/constants";
 import { fadeUp, staggerContainer } from "@/lib/motion";
 
-import { rooms } from "../data/mock";
+import type { Room } from "../types";
 
-export function RoomCards() {
+export function RoomCards({ rooms }: { rooms: Room[] }) {
   return (
     <section aria-labelledby="rooms-heading" className="space-y-3">
       <div className="flex items-center justify-between">
@@ -17,9 +17,15 @@ export function RoomCards() {
           Jump back in
         </h2>
         <span className="type-label-sm uppercase text-ink-meta">
-          {rooms.length} rooms
+          {rooms.length} {rooms.length === 1 ? "room" : "rooms"}
         </span>
       </div>
+
+      {rooms.length === 0 ? (
+        <p className="panel type-body-md p-4 text-ink-body">
+          No rooms yet. Use the + next to Rooms in the sidebar to create one.
+        </p>
+      ) : null}
 
       <motion.ul
         variants={staggerContainer}
@@ -49,14 +55,19 @@ export function RoomCards() {
               </div>
 
               <p className="type-body-sm line-clamp-2 flex-1 text-ink-body">
-                <span className="font-semibold text-foreground">{room.lastAuthor}:</span>{" "}
-                {room.lastMessage}
+                {room.lastMessage ? (
+                  <>
+                    <span className="font-semibold text-foreground">{room.lastAuthor}:</span>{" "}
+                    {room.lastMessage}
+                  </>
+                ) : (
+                  (room.topic ?? "No messages yet.")
+                )}
               </p>
 
               <div className="type-label-sm flex items-center justify-between text-ink-meta">
-                <span className="inline-flex items-center gap-1.5">
-                  <span aria-hidden className="size-1.5 rounded-full bg-primary" />
-                  {room.online} online
+                <span>
+                  {room.memberCount} {room.memberCount === 1 ? "member" : "members"}
                 </span>
                 <span>{room.lastAt}</span>
               </div>

@@ -6,20 +6,20 @@ import {
   House,
   ListChecks,
   LogOut,
+  Lock,
   Plus,
   type LucideIcon,
 } from "lucide-react";
 import Link from "next/link";
-import { redirect, usePathname } from "next/navigation";
+import { usePathname } from "next/navigation";
 
 import { Avatar } from "@/components/ui/avatar";
 import { Logo } from "@/components/shared/logo";
 import { ROUTES } from "@/lib/constants";
 
-import { currentUser, rooms } from "../data/mock";
 import { useShellStore } from "../store";
+import type { ShellProps } from "./app-shell";
 import { WorkspaceSwitcher } from "./workspace-switcher";
-import { logOutUser } from "@/features/auth/api";
 
 const NAV: { href: string; label: string; Icon: LucideIcon }[] = [
   { href: ROUTES.workspace, label: "Home", Icon: House },
@@ -29,38 +29,25 @@ const NAV: { href: string; label: string; Icon: LucideIcon }[] = [
 ];
 
 /** Sidebar body, shared by the fixed desktop sidebar and the mobile drawer. */
-export function SidebarContent() {
+export function SidebarContent({ shell }: { shell: ShellProps }) {
+  const { user, workspaces, active, rooms } = shell;
   const pathname = usePathname();
   const closeDrawer = useShellStore((state) => state.closeDrawer);
-
-  const logout = async () => {
-    const response = await logOutUser();
-
-    if (response.ok) {
-      redirect(ROUTES.login);
-    }
-  };
+  const setCreateRoomOpen = useShellStore((state) => state.setCreateRoomOpen);
 
   return (
     <div className="flex h-full flex-col bg-sidebar text-sidebar-foreground [--dot-ring:var(--sidebar)]">
       <div className="flex h-14 shrink-0 items-center px-4">
-        <Link
-          href={ROUTES.workspace}
-          onNavigate={closeDrawer}
-          className="rounded-md"
-        >
+        <Link href={ROUTES.workspace} onNavigate={closeDrawer} className="rounded-md">
           <Logo />
         </Link>
       </div>
 
       <div className="px-3 pb-3">
-        <WorkspaceSwitcher />
+        <WorkspaceSwitcher workspaces={workspaces} active={active} />
       </div>
 
-      <nav
-        aria-label="Workspace"
-        className="flex-1 space-y-5 overflow-y-auto py-2"
-      >
+      <nav aria-label="Workspace" className="flex-1 space-y-5 overflow-y-auto py-2">
         <ul className="space-y-0.5">
           {NAV.map(({ href, label, Icon }) => (
             <li key={href}>
@@ -84,6 +71,10 @@ export function SidebarContent() {
             <button
               type="button"
               aria-label="Create room"
+              onClick={() => {
+                closeDrawer();
+                setCreateRoomOpen(true);
+              }}
               className="grid size-6 place-items-center rounded-sm text-ink-meta transition-colors hover:bg-background hover:text-foreground"
             >
               <Plus className="size-4" aria-hidden />
@@ -104,6 +95,9 @@ export function SidebarContent() {
                   >
                     <span className="row-prefix">#</span>
                     <span className="truncate">{room.name}</span>
+                    {room.isPrivate ? (
+                      <Lock className="size-3 shrink-0 text-ink-meta" aria-label="Private room" />
+                    ) : null}
                     {room.unread > 0 ? (
                       <span className="type-label-sm ml-auto grid h-4 min-w-4 place-items-center rounded-full bg-tertiary px-1 text-tertiary-foreground">
                         <span className="sr-only">{room.unread} unread</span>
@@ -119,22 +113,20 @@ export function SidebarContent() {
       </nav>
 
       <div className="flex shrink-0 items-center gap-2.5 border-t p-3">
-        <Avatar initials={currentUser.initials} online />
+        <Avatar initials={user.initials} />
         <div className="min-w-0 flex-1">
           <p className="truncate text-[13px] font-semibold leading-4 text-foreground">
-            {currentUser.name}
+            {user.name}
           </p>
-          <p className="type-label-sm truncate text-ink-meta">
-            {currentUser.email}
-          </p>
+          <p className="type-label-sm truncate text-ink-meta">{user.email}</p>
         </div>
-        <button
-          onClick={logout}
+        <Link
+          href={ROUTES.login}
           aria-label="Sign out"
           className="grid size-8 place-items-center rounded-md text-ink-meta transition-colors hover:bg-background hover:text-foreground"
         >
           <LogOut className="size-4" aria-hidden />
-        </button>
+        </Link>
       </div>
     </div>
   );

@@ -5,16 +5,23 @@ import { motion } from "motion/react";
 import { fadeUp, staggerContainer } from "@/lib/motion";
 import { cn } from "@/lib/utils";
 
-import { documents, members, taskSummary } from "../data/mock";
+import type { Member } from "../types";
 import { AnimatedNumber } from "./animated-number";
 
-const online = members.filter((member) => member.online);
-
-const STATS = [
+const statsFor = (
+  members: Member[],
+  taskSummary: { open: number; inProgress: number; dueSoon: number },
+  documentCount: number,
+) => [
   { label: "Open tasks", value: taskSummary.open, note: `${taskSummary.dueSoon} due soon`, tone: "accent" },
   { label: "In progress", value: taskSummary.inProgress, note: `of ${taskSummary.open} open`, tone: "brand" },
-  { label: "Documents", value: documents.length, note: "1 new today", tone: "neutral" },
-  { label: "Online now", value: online.length, note: "of " + members.length + " members", tone: "brand" },
+  { label: "Documents", value: documentCount, note: "In this workspace", tone: "neutral" },
+  {
+    label: "Members",
+    value: members.length,
+    note: `${members.filter((m) => m.role !== "member").length} with admin access`,
+    tone: "brand",
+  },
 ] as const;
 
 const TONE = {
@@ -23,7 +30,16 @@ const TONE = {
   neutral: "chip-neutral",
 } as const;
 
-export function StatsRow() {
+export function StatsRow({
+  members,
+  taskSummary,
+  documentCount,
+}: {
+  members: Member[];
+  taskSummary: { open: number; inProgress: number; dueSoon: number };
+  documentCount: number;
+}) {
+  const STATS = statsFor(members, taskSummary, documentCount);
   return (
     <motion.ul
       variants={staggerContainer}

@@ -1,29 +1,34 @@
 "use client";
 
-import { FileText, Plus } from "lucide-react";
+import { FileText } from "lucide-react";
 import { motion } from "motion/react";
 import Link from "next/link";
 
 import { Avatar } from "@/components/ui/avatar";
-import { Button } from "@/components/ui/button";
 import { Panel } from "@/components/ui/panel";
 import { ROUTES } from "@/lib/constants";
 import { fadeUp, staggerContainer } from "@/lib/motion";
 
-import { documents } from "../data/mock";
+import type { DocItem } from "../types";
 
-export function RecentDocuments() {
+export function RecentDocuments({
+  documents,
+  count,
+}: {
+  documents: DocItem[];
+  count: number;
+}) {
   return (
     <Panel
       title="Documents"
-      meta={String(documents.length)}
-      action={
-        <Button variant="ghost" size="icon" aria-label="New document" className="-mr-2 size-8">
-          <Plus aria-hidden />
-        </Button>
-      }
+      meta={String(count)}
     >
       <motion.ul variants={staggerContainer} className="divide-y">
+        {documents.length === 0 ? (
+          <li className="px-4 py-6 text-center type-body-sm text-ink-meta">
+            No documents yet.
+          </li>
+        ) : null}
         {documents.map((doc) => (
           <motion.li key={doc.id} variants={fadeUp}>
             <Link
@@ -39,16 +44,15 @@ export function RecentDocuments() {
                 </p>
                 <p className="type-label-sm text-ink-meta">{doc.updated}</p>
               </div>
-              <div className="flex -space-x-1">
-                {doc.editors.map((initials) => (
+              {doc.editor ? (
+                <div title={`Last edited by ${doc.editor.name}`}>
                   <Avatar
-                    key={initials}
-                    initials={initials}
+                    initials={doc.editor.initials}
                     size="sm"
                     className="ring-2 ring-card"
                   />
-                ))}
-              </div>
+                </div>
+              ) : null}
             </Link>
           </motion.li>
         ))}

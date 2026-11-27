@@ -1,6 +1,14 @@
 "use client";
 
-import { FileText, Hash, ListChecks, MessageSquare, type LucideIcon } from "lucide-react";
+import {
+  Building2,
+  FileText,
+  Hash,
+  ListChecks,
+  MessageSquare,
+  UserRound,
+  type LucideIcon,
+} from "lucide-react";
 import { motion } from "motion/react";
 import Link from "next/link";
 
@@ -9,17 +17,18 @@ import { Panel } from "@/components/ui/panel";
 import { ROUTES } from "@/lib/constants";
 import { fadeUp, staggerContainer } from "@/lib/motion";
 
-import { activity } from "../data/mock";
-import type { ActivityKind } from "../types";
+import type { ActivityItem, ActivityKind } from "../types";
 
 const ICONS: Record<ActivityKind, LucideIcon> = {
   task: ListChecks,
   room: Hash,
   doc: FileText,
   comment: MessageSquare,
+  workspace: Building2,
+  member: UserRound,
 };
 
-export function ActivityFeed() {
+export function ActivityFeed({ activity }: { activity: ActivityItem[] }) {
   return (
     <Panel
       title="Recent activity"
@@ -33,6 +42,11 @@ export function ActivityFeed() {
       }
     >
       <motion.ol variants={staggerContainer} className="divide-y">
+        {activity.length === 0 ? (
+          <li className="px-4 py-6 text-center type-body-sm text-ink-meta">
+            No activity yet.
+          </li>
+        ) : null}
         {activity.map((item) => {
           const Icon = ICONS[item.kind];
           return (

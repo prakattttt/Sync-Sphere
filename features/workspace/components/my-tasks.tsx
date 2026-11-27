@@ -9,7 +9,7 @@ import { StatusChip, type TaskStatus } from "@/components/ui/status-chip";
 import { ROUTES } from "@/lib/constants";
 import { cn } from "@/lib/utils";
 
-import { tasks } from "../data/mock";
+import type { Task } from "../types";
 
 type Filter = "all" | TaskStatus;
 
@@ -20,7 +20,7 @@ const FILTERS: { id: Filter; label: string }[] = [
   { id: "done", label: "Done" },
 ];
 
-export function MyTasks() {
+export function MyTasks({ tasks }: { tasks: Task[] }) {
   const [filter, setFilter] = useState<Filter>("all");
   const tabsId = useId();
 
@@ -83,6 +83,11 @@ export function MyTasks() {
         aria-labelledby={`${tabsId}-${filter}`}
         className="divide-y"
       >
+        {visible.length === 0 ? (
+          <li className="px-4 py-6 text-center type-body-sm text-ink-meta">
+            No tasks assigned to you yet.
+          </li>
+        ) : null}
         <AnimatePresence initial={false} mode="popLayout">
           {visible.map((task) => (
             <motion.li

@@ -1,16 +1,28 @@
 import type { Metadata } from "next";
 
+import { db } from "@/lib/db";
+import { Onboarding } from "@/features/workspace/components/onboarding";
 import { WorkspaceHome } from "@/features/workspace/components/workspace-home";
-import { requireSession } from "@/features/auth/auth-session";
+import { getShellData } from "@/features/workspace/server/context";
+import { getWorkspaceDashboard } from "@/features/workspace/server/dashboard";
 
 export const metadata: Metadata = {
   title: "Workspace",
-  description:
-    "Your workspace at a glance: rooms, tasks, documents and activity.",
+  description: "Your workspace at a glance: rooms, tasks, documents and activity.",
 };
 
 export default async function WorkspacePage() {
-  const session = await requireSession();
+  const { user, active, rooms, members } = await getShellData();
+  if (!active) return <Onboarding name={user.name} />;
 
-  return <WorkspaceHome user={session.user} />;
+  const dashboard = await getWorkspaceDashboard(db, user.id, active.id);
+  return (
+    <WorkspaceHome
+      user={user}
+      workspace={active}
+      rooms={rooms}
+      members={members}
+      dashboard={dashboard}
+    />
+  );
 }

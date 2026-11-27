@@ -1,12 +1,5 @@
 import type { TaskStatus } from "@/components/ui/status-chip";
 
-/**
- * Fixed "today" for the mock UI. Using a constant keeps the server and client
- * renders identical (no hydration mismatch) and works with Cache Components.
- * Replace it with the real date from the server once the backend exists.
- */
-export const MOCK_TODAY = "2026-11-20";
-
 const MONTHS = [
   "Jan", "Feb", "Mar", "Apr", "May", "Jun",
   "Jul", "Aug", "Sep", "Oct", "Nov", "Dec",
@@ -21,7 +14,10 @@ function toUtc(iso: string): number {
 }
 
 /** Whole days from today to `iso` (negative = in the past). */
-export function daysFromToday(iso: string, today: string = MOCK_TODAY): number {
+export function daysFromToday(
+  iso: string,
+  today: string = new Date().toISOString().slice(0, 10),
+): number {
   return Math.round((toUtc(iso) - toUtc(today)) / DAY_MS);
 }
 
@@ -33,7 +29,7 @@ export type DueInfo = { label: string; tone: DueTone };
 export function getDue(
   iso: string | null,
   status: TaskStatus,
-  today: string = MOCK_TODAY,
+  today: string = new Date().toISOString().slice(0, 10),
 ): DueInfo | null {
   if (!iso) return null;
 
@@ -56,7 +52,7 @@ export function getDue(
 export function isDueSoon(
   iso: string | null,
   status: TaskStatus,
-  today: string = MOCK_TODAY,
+  today: string = new Date().toISOString().slice(0, 10),
 ): boolean {
   const due = getDue(iso, status, today);
   return due?.tone === "overdue" || due?.tone === "soon";
