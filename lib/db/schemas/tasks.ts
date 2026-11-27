@@ -9,7 +9,7 @@ import { workspace } from "./workspaces";
 
 /**
  * Board task. Fields mirror `TaskItem` in features/tasks/types.ts, so the
- * UI types barely change when mock data is replaced.
+ * UI task types mirror the persisted fields.
  *
  * Board order: query `ORDER BY updated_at DESC`. Moving a card (or editing it)
  * bumps `updated_at`, which matches the "moved card goes to the top" behaviour.
