@@ -151,7 +151,7 @@ export function TaskForm(props: TaskFormProps) {
           <Input
             {...fieldA11y("task-due", errors.dueDate?.message)}
             type="date"
-            className="dark:[color-scheme:dark]"
+            className="dark:scheme-dark"
             {...register("dueDate")}
           />
         </FormField>

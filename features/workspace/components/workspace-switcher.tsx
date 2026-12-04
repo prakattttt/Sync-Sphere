@@ -2,9 +2,10 @@
 
 import { Check, ChevronsUpDown, Plus } from "lucide-react";
 import { AnimatePresence, motion } from "motion/react";
-import { useEffect, useLayoutEffect, useRef, useState } from "react";
+import { useCallback, useLayoutEffect, useRef, useState } from "react";
 
 import { cn } from "@/lib/utils";
+import { useDismiss } from "@/lib/hooks/use-dismiss";
 
 import { workspaces } from "../data/mock";
 
@@ -13,30 +14,19 @@ export function WorkspaceSwitcher() {
   const [open, setOpen] = useState(false);
   const [activeId, setActiveId] = useState(workspaces[0].id);
   const rootRef = useRef<HTMLDivElement>(null);
+
   const active = workspaces.find((w) => w.id === activeId) ?? workspaces[0];
+
+  const handleDismiss = useCallback(() => {
+    setOpen(false);
+  }, []);
+
+  useDismiss(open, rootRef, handleDismiss);
 
   // Transient popover: always closed when the screen is hidden/re-shown.
   useLayoutEffect(() => {
     return () => setOpen(false);
   }, []);
-
-  useEffect(() => {
-    if (!open) return;
-
-    const onPointerDown = (event: PointerEvent) => {
-      if (!rootRef.current?.contains(event.target as Node)) setOpen(false);
-    };
-    const onKeyDown = (event: KeyboardEvent) => {
-      if (event.key === "Escape") setOpen(false);
-    };
-
-    document.addEventListener("pointerdown", onPointerDown);
-    document.addEventListener("keydown", onKeyDown);
-    return () => {
-      document.removeEventListener("pointerdown", onPointerDown);
-      document.removeEventListener("keydown", onKeyDown);
-    };
-  }, [open]);
 
   return (
     <div ref={rootRef} className="relative">
@@ -50,6 +40,7 @@ export function WorkspaceSwitcher() {
         <span className="type-label-md grid size-8 shrink-0 place-items-center rounded-md bg-primary text-primary-foreground">
           {active.initials}
         </span>
+
         <span className="min-w-0 flex-1">
           <span className="block truncate text-[13px] font-semibold leading-4 text-foreground">
             {active.name}
@@ -58,6 +49,7 @@ export function WorkspaceSwitcher() {
             {active.role} · {active.members} members
           </span>
         </span>
+
         <ChevronsUpDown className="size-4 shrink-0 text-ink-meta" aria-hidden />
       </button>
 
@@ -75,8 +67,10 @@ export function WorkspaceSwitcher() {
             <p className="type-label-sm px-2.5 pb-1 pt-1.5 uppercase text-ink-meta">
               Workspaces
             </p>
+
             {workspaces.map((workspace) => {
               const selected = workspace.id === activeId;
+
               return (
                 <button
                   key={workspace.id}
@@ -95,16 +89,20 @@ export function WorkspaceSwitcher() {
                   <span className="type-label-sm grid size-6 shrink-0 place-items-center rounded-sm border bg-card text-ink-body">
                     {workspace.initials}
                   </span>
+
                   <span className="flex-1 truncate text-[13px] text-foreground">
                     {workspace.name}
                   </span>
+
                   {selected ? (
                     <Check className="size-4 text-primary" aria-hidden />
                   ) : null}
                 </button>
               );
             })}
+
             <div className="my-1 border-t" />
+
             <button
               type="button"
               className="flex w-full items-center gap-2.5 rounded-md px-2.5 py-1.5 text-left text-[13px] text-ink-body transition-colors hover:bg-surface-nav"
