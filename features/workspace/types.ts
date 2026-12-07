@@ -1,61 +1,28 @@
-import type { TaskStatus } from "@/components/ui/status-chip";
+import { z } from "zod";
+import {
+  workspaceInsertSchema,
+  workspaceSelectSchema,
+  workspaceUpdateSchema,
+  workspaceMemberInsertSchema,
+  workspaceMemberSelectSchema,
+  workspaceMemberUpdateSchema,
+} from "./schema";
 
-export type Role = "owner" | "admin" | "member";
+export type Workspace = z.infer<typeof workspaceSelectSchema>;
+export type WorkspaceInsert = z.infer<typeof workspaceInsertSchema>;
+export type WorkspaceUpdate = z.infer<typeof workspaceUpdateSchema>;
 
-export type Member = {
-  id: string;
-  name: string;
-  initials: string;
+export type WorkspaceMember = z.infer<typeof workspaceMemberSelectSchema>;
+export type WorkspaceMemberInsert = z.infer<typeof workspaceMemberInsertSchema>;
+export type WorkspaceMemberUpdate = z.infer<typeof workspaceMemberUpdateSchema>;
+
+export type Role = WorkspaceMember["role"];
+
+export type WorkspaceSummary = Pick<
+  Workspace,
+  "id" | "name" | "slug" | "description"
+> & {
   role: Role;
-  online: boolean;
-  /** Where the member currently is, e.g. "#general". */
-  location?: string;
+  memberCount: number;
 };
 
-export type Workspace = {
-  id: string;
-  name: string;
-  initials: string;
-  role: Role;
-  members: number;
-};
-
-export type Room = {
-  id: string;
-  slug: string;
-  name: string;
-  unread: number;
-  online: number;
-  lastAuthor: string;
-  lastMessage: string;
-  lastAt: string;
-};
-
-export type Task = {
-  id: string;
-  title: string;
-  status: TaskStatus;
-  room: string | null;
-  /** Short human label, e.g. "Fri" or "Next week". */
-  due: string;
-  dueSoon: boolean;
-};
-
-export type ActivityKind = "task" | "room" | "doc" | "comment";
-
-export type ActivityItem = {
-  id: string;
-  kind: ActivityKind;
-  actor: string;
-  actorInitials: string;
-  verb: string;
-  target: string;
-  time: string;
-};
-
-export type DocItem = {
-  id: string;
-  title: string;
-  updated: string;
-  editors: string[];
-};
