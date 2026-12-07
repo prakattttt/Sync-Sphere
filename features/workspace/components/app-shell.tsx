@@ -2,10 +2,11 @@
 
 import { X } from "lucide-react";
 import { AnimatePresence, motion } from "motion/react";
-import { useEffect, useLayoutEffect } from "react";
+import { useLayoutEffect, useRef } from "react";
 
 import { Button } from "@/components/ui/button";
 import { easeOut } from "@/lib/motion";
+import { useDismiss } from "@/lib/hooks/use-dismiss";
 
 import { useShellStore } from "../store";
 import { SidebarContent } from "./sidebar-content";
@@ -15,17 +16,11 @@ export function AppShell({ children }: { children: React.ReactNode }) {
   const drawerOpen = useShellStore((state) => state.drawerOpen);
   const closeDrawer = useShellStore((state) => state.closeDrawer);
 
-  // Close on Escape while the drawer is open.
-  useEffect(() => {
-    if (!drawerOpen) return;
-    const onKeyDown = (event: KeyboardEvent) => {
-      if (event.key === "Escape") closeDrawer();
-    };
-    document.addEventListener("keydown", onKeyDown);
-    return () => document.removeEventListener("keydown", onKeyDown);
-  }, [drawerOpen, closeDrawer]);
+  const drawerRef = useRef<HTMLElement>(null);
 
-  // Never leave the drawer open when the screen is hidden/re-shown.
+  useDismiss(drawerOpen, drawerRef, closeDrawer);
+
+  // Never leave the drawer open when the component unmounts.
   useLayoutEffect(() => {
     return () => useShellStore.getState().closeDrawer();
   }, []);
@@ -55,11 +50,12 @@ export function AppShell({ children }: { children: React.ReactNode }) {
               animate={{ opacity: 1 }}
               exit={{ opacity: 0 }}
               transition={{ duration: 0.18 }}
-              onClick={closeDrawer}
               aria-hidden
               className="fixed inset-0 z-40 bg-foreground/40"
             />
+
             <motion.aside
+              ref={drawerRef}
               key="drawer"
               role="dialog"
               aria-modal="true"
@@ -79,6 +75,7 @@ export function AppShell({ children }: { children: React.ReactNode }) {
               >
                 <X aria-hidden />
               </Button>
+
               <SidebarContent />
             </motion.aside>
           </div>
