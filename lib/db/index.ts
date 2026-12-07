@@ -1,6 +1,7 @@
 import { drizzle } from "drizzle-orm/neon-http";
-import * as schema from "./schemas/auth";
+import { relations } from "./relations";
 
 export const db = drizzle(process.env.DATABASE_URL!, {
-    schema
+    relations
 });
+

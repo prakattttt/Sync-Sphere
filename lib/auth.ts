@@ -1,11 +1,13 @@
 import { betterAuth } from "better-auth";
 import { drizzleAdapter } from "better-auth/adapters/drizzle";
 import { db } from "./db";
+import * as schema from "@/lib/db/schemas";
 
 export const auth = betterAuth({
   baseURL: process.env.NEXT_PUBLIC_URL!,
   database: drizzleAdapter(db, {
     provider: "pg",
+    schema
   }),
 
   emailAndPassword: {
