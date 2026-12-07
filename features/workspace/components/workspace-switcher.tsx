@@ -6,16 +6,40 @@ import { useCallback, useLayoutEffect, useRef, useState } from "react";
 
 import { cn } from "@/lib/utils";
 import { useDismiss } from "@/lib/hooks/use-dismiss";
+import { useShellStore } from "../store";
 
-import { workspaces } from "../data/mock";
+import { useWorkspaces } from "../contexts/workspace.contexts";
 
-/** Workspace picker with an animated popover. Selection is local demo state. */
+function getInitials(name: string) {
+  const words = name.trim().split(/\s+/).filter(Boolean);
+
+  if (words.length > 1) {
+    return words
+      .slice(0, 2)
+      .map((word) => word[0])
+      .join("")
+      .toUpperCase();
+  }
+
+  return words[0]?.slice(0, 2).toUpperCase() ?? "";
+}
+
 export function WorkspaceSwitcher() {
+  const { workspaces } = useWorkspaces();
+  const [pending, setPending] = useState(false);
+  const openCreateWorkspace = useShellStore(
+    (state) => state.setCreateWorkspaceOpen,
+  );
+  const closeDrawer = useShellStore((state) => state.closeDrawer);
+
   const [open, setOpen] = useState(false);
-  const [activeId, setActiveId] = useState(workspaces[0].id);
+  const [activeId, setActiveId] = useState<string | null>(
+    workspaces[0]?.id ?? null,
+  );
   const rootRef = useRef<HTMLDivElement>(null);
 
-  const active = workspaces.find((w) => w.id === activeId) ?? workspaces[0];
+  const active =
+    workspaces.find((workspace) => workspace.id === activeId) ?? workspaces[0];
 
   const handleDismiss = useCallback(() => {
     setOpen(false);
@@ -38,16 +62,19 @@ export function WorkspaceSwitcher() {
         className="flex w-full items-center gap-2.5 rounded-md border bg-card px-2.5 py-2 text-left transition-colors hover:bg-background"
       >
         <span className="type-label-md grid size-8 shrink-0 place-items-center rounded-md bg-primary text-primary-foreground">
-          {active.initials}
+          {active ? getInitials(active.name) : "WS"}
         </span>
 
         <span className="min-w-0 flex-1">
           <span className="block truncate text-[13px] font-semibold leading-4 text-foreground">
-            {active.name}
+            {active?.name ?? "No workspaces"}
           </span>
-          <span className="type-label-sm block uppercase text-ink-meta">
-            {active.role} · {active.members} members
-          </span>
+          {active ? (
+            <span className="type-label-sm block uppercase text-ink-meta">
+              {active.role} · {active.memberCount}{" "}
+              {active.memberCount == 1 ? "member" : "members"}
+            </span>
+          ) : null}
         </span>
 
         <ChevronsUpDown className="size-4 shrink-0 text-ink-meta" aria-hidden />
@@ -68,43 +95,55 @@ export function WorkspaceSwitcher() {
               Workspaces
             </p>
 
-            {workspaces.map((workspace) => {
-              const selected = workspace.id === activeId;
+            {workspaces.length > 0 ? (
+              workspaces.map((workspace) => {
+                const selected = workspace.id === active?.id;
 
-              return (
-                <button
-                  key={workspace.id}
-                  type="button"
-                  role="option"
-                  aria-selected={selected}
-                  onClick={() => {
-                    setActiveId(workspace.id);
-                    setOpen(false);
-                  }}
-                  className={cn(
-                    "flex w-full items-center gap-2.5 rounded-md px-2.5 py-1.5 text-left transition-colors hover:bg-surface-nav",
-                    selected && "bg-surface-nav",
-                  )}
-                >
-                  <span className="type-label-sm grid size-6 shrink-0 place-items-center rounded-sm border bg-card text-ink-body">
-                    {workspace.initials}
-                  </span>
+                return (
+                  <button
+                    key={workspace.id}
+                    type="button"
+                    role="option"
+                    aria-selected={selected}
+                    onClick={() => {
+                      setActiveId(workspace.id);
+                      setOpen(false);
+                    }}
+                    className={cn(
+                      "flex w-full items-center gap-2.5 rounded-md px-2.5 py-1.5 text-left transition-colors hover:bg-surface-nav",
+                      selected && "bg-surface-nav",
+                    )}
+                  >
+                    <span className="type-label-sm grid size-6 shrink-0 place-items-center rounded-sm border bg-card text-ink-body">
+                      {getInitials(workspace.name)}
+                    </span>
 
-                  <span className="flex-1 truncate text-[13px] text-foreground">
-                    {workspace.name}
-                  </span>
+                    <span className="flex-1 truncate text-[13px] text-foreground">
+                      {workspace.name}
+                    </span>
 
-                  {selected ? (
-                    <Check className="size-4 text-primary" aria-hidden />
-                  ) : null}
-                </button>
-              );
-            })}
+                    {selected ? (
+                      <Check className="size-4 text-primary" aria-hidden />
+                    ) : null}
+                  </button>
+                );
+              })
+            ) : (
+              <p className="px-2.5 py-2 text-[13px] text-ink-meta">
+                No workspaces yet.
+              </p>
+            )}
 
             <div className="my-1 border-t" />
 
             <button
               type="button"
+              disabled={pending}
+              onClick={() => {
+                setOpen(false);
+                closeDrawer();
+                openCreateWorkspace(true);
+              }}
               className="flex w-full items-center gap-2.5 rounded-md px-2.5 py-1.5 text-left text-[13px] text-ink-body transition-colors hover:bg-surface-nav"
             >
               <Plus className="size-4" aria-hidden />
