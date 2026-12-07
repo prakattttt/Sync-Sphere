@@ -2,25 +2,37 @@
 
 import { X } from "lucide-react";
 import { AnimatePresence, motion } from "motion/react";
-import { useLayoutEffect, useRef } from "react";
+import { useCallback, useLayoutEffect, useRef } from "react";
 
 import { Button } from "@/components/ui/button";
+import { Dialog } from "@/components/ui/dialog";
 import { easeOut } from "@/lib/motion";
 import { useDismiss } from "@/lib/hooks/use-dismiss";
 
 import { useShellStore } from "../store";
+import { CreateWorkspaceForm } from "./create-workspace";
 import { SidebarContent } from "./sidebar-content";
 import { Topbar } from "./topbar";
 
 export function AppShell({ children }: { children: React.ReactNode }) {
   const drawerOpen = useShellStore((state) => state.drawerOpen);
   const closeDrawer = useShellStore((state) => state.closeDrawer);
+  const createWorkspaceOpen = useShellStore(
+    (state) => state.createWorkspaceOpen,
+  );
+  const setCreateWorkspaceOpen = useShellStore(
+    (state) => state.setCreateWorkspaceOpen,
+  );
+  const closeCreateWorkspace = useCallback(
+    () => setCreateWorkspaceOpen(false),
+    [setCreateWorkspaceOpen],
+  );
 
   const drawerRef = useRef<HTMLElement>(null);
 
   useDismiss(drawerOpen, drawerRef, closeDrawer);
 
-  // Never leave the drawer open when the component unmounts.
+  // Close the drawer when the component unmounts.
   useLayoutEffect(() => {
     return () => useShellStore.getState().closeDrawer();
   }, []);
@@ -88,6 +100,18 @@ export function AppShell({ children }: { children: React.ReactNode }) {
           {children}
         </main>
       </div>
+
+      <Dialog
+        open={createWorkspaceOpen}
+        onClose={closeCreateWorkspace}
+        title="Create a workspace"
+        description="Set up a workspace for your team."
+      >
+        <CreateWorkspaceForm
+          onDone={closeCreateWorkspace}
+          onCancel={closeCreateWorkspace}
+        />
+      </Dialog>
     </div>
   );
 }

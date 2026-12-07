@@ -26,7 +26,6 @@ function getInitials(name: string) {
 
 export function WorkspaceSwitcher() {
   const { workspaces } = useWorkspaces();
-  const [pending, setPending] = useState(false);
   const openCreateWorkspace = useShellStore(
     (state) => state.setCreateWorkspaceOpen,
   );
@@ -138,7 +137,6 @@ export function WorkspaceSwitcher() {
 
             <button
               type="button"
-              disabled={pending}
               onClick={() => {
                 setOpen(false);
                 closeDrawer();
