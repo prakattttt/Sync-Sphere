@@ -1,0 +1,43 @@
+{
+  "type": "diff",
+  "version": "10",
+  "dialect": "postgres",
+  "id": "be4db291-db94-454c-9241-43d37b120084",
+  "prevIds": [
+    "bc267dd1-282d-4b6f-9219-273a1062f199"
+  ],
+  "footprints": [
+    {
+      "statementType": "create_enum",
+      "statementTarget": [
+        "enum",
+        "public",
+        "task_status"
+      ],
+      "writes": [
+        "s|enum|public.task_status",
+        "n|enum|public.task_status",
+        "e|enum|public.task_status",
+        "n|type|public.task_status"
+      ],
+      "reads": [
+        "n|sch|public"
+      ]
+    }
+  ],
+  "deltas": [
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "name": "task_status",
+        "values": [
+          "todo",
+          "in_progress",
+          "done"
+        ],
+        "entityType": "enums"
+      }
+    }
+  ]
+}
