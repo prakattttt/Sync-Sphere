@@ -11,13 +11,8 @@ import { RecentDocuments } from "./recent-documents";
 import { RoomCards } from "./room-cards";
 import { StatsRow } from "./stats-row";
 import { WorkspaceHeader } from "./workspace-header";
-import type { User } from "better-auth";
 
-interface Props {
-  user: User;
-}
-
-export function WorkspaceHome({ user }: Props) {
+export function WorkspaceHome() {
   return (
     <motion.div
       variants={staggerContainer}
@@ -26,7 +21,7 @@ export function WorkspaceHome({ user }: Props) {
       className="mx-auto w-full max-w-7xl space-y-6 px-4 py-6 md:px-6 lg:py-8"
     >
       <motion.div variants={fadeUp}>
-        <WorkspaceHeader user={user} />
+        <WorkspaceHeader />
       </motion.div>
 
       <StatsRow />

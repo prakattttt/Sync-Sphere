@@ -79,7 +79,9 @@ function DialogPanel({
       }
       if (event.key !== "Tab") return;
 
-      const focusable = Array.from(panel.querySelectorAll<HTMLElement>(FOCUSABLE));
+      const focusable = Array.from(
+        panel.querySelectorAll<HTMLElement>(FOCUSABLE),
+      );
       if (focusable.length === 0) {
         event.preventDefault();
         return;

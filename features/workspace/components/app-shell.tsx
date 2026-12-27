@@ -2,33 +2,63 @@
 
 import { X } from "lucide-react";
 import { AnimatePresence, motion } from "motion/react";
-import { useEffect, useLayoutEffect } from "react";
+import { useCallback, useEffect, useLayoutEffect, useRef } from "react";
 
 import { Button } from "@/components/ui/button";
+import { Dialog } from "@/components/ui/dialog";
 import { easeOut } from "@/lib/motion";
+import { useDismiss } from "@/lib/hooks/use-dismiss";
 
 import { useShellStore } from "../store";
+import type { RoomSummary, WorkspaceSummary } from "../types";
+import { CreateWorkspaceForm } from "./create-workspace";
 import { SidebarContent } from "./sidebar-content";
 import { Topbar } from "./topbar";
 
-export function AppShell({ children }: { children: React.ReactNode }) {
+export function AppShell({
+  children,
+  workspaces,
+  rooms,
+}: {
+  children: React.ReactNode;
+  workspaces: WorkspaceSummary[];
+  rooms: RoomSummary[];
+}) {
   const drawerOpen = useShellStore((state) => state.drawerOpen);
   const closeDrawer = useShellStore((state) => state.closeDrawer);
+  const createWorkspaceOpen = useShellStore(
+    (state) => state.createWorkspaceOpen,
+  );
+  const setCreateWorkspaceOpen = useShellStore(
+    (state) => state.setCreateWorkspaceOpen,
+  );
+  const closeCreateWorkspace = useCallback(
+    () => setCreateWorkspaceOpen(false),
+    [setCreateWorkspaceOpen],
+  );
 
-  // Close on Escape while the drawer is open.
-  useEffect(() => {
-    if (!drawerOpen) return;
-    const onKeyDown = (event: KeyboardEvent) => {
-      if (event.key === "Escape") closeDrawer();
-    };
-    document.addEventListener("keydown", onKeyDown);
-    return () => document.removeEventListener("keydown", onKeyDown);
-  }, [drawerOpen, closeDrawer]);
+  const drawerRef = useRef<HTMLElement>(null);
 
-  // Never leave the drawer open when the screen is hidden/re-shown.
+  useDismiss(drawerOpen, drawerRef, closeDrawer);
+
+  // Close the drawer when the component unmounts.
   useLayoutEffect(() => {
     return () => useShellStore.getState().closeDrawer();
   }, []);
+
+  useEffect(() => {
+    const restoreSelectedWorkspace = async () => {
+      await useShellStore.persist.rehydrate();
+
+      const { selectedWorkspaceId, setSelectedWorkspaceId } =
+        useShellStore.getState();
+      if (!workspaces.some((workspace) => workspace.id === selectedWorkspaceId)) {
+        setSelectedWorkspaceId(workspaces[0]?.id ?? null);
+      }
+    };
+
+    void restoreSelectedWorkspace();
+  }, [workspaces]);
 
   return (
     <div className="min-h-dvh lg:grid lg:grid-cols-[var(--sidebar-width)_minmax(0,1fr)]">
@@ -43,7 +73,7 @@ export function AppShell({ children }: { children: React.ReactNode }) {
         aria-label="Sidebar"
         className="sticky top-0 hidden h-dvh border-r bg-sidebar lg:block"
       >
-        <SidebarContent />
+        <SidebarContent workspaces={workspaces} rooms={rooms} />
       </aside>
 
       <AnimatePresence>
@@ -55,11 +85,12 @@ export function AppShell({ children }: { children: React.ReactNode }) {
               animate={{ opacity: 1 }}
               exit={{ opacity: 0 }}
               transition={{ duration: 0.18 }}
-              onClick={closeDrawer}
               aria-hidden
               className="fixed inset-0 z-40 bg-foreground/40"
             />
+
             <motion.aside
+              ref={drawerRef}
               key="drawer"
               role="dialog"
               aria-modal="true"
@@ -79,7 +110,8 @@ export function AppShell({ children }: { children: React.ReactNode }) {
               >
                 <X aria-hidden />
               </Button>
-              <SidebarContent />
+
+              <SidebarContent workspaces={workspaces} rooms={rooms} />
             </motion.aside>
           </div>
         ) : null}
@@ -91,6 +123,18 @@ export function AppShell({ children }: { children: React.ReactNode }) {
           {children}
         </main>
       </div>
+
+      <Dialog
+        open={createWorkspaceOpen}
+        onClose={closeCreateWorkspace}
+        title="Create a workspace"
+        description="Set up a workspace for your team."
+      >
+        <CreateWorkspaceForm
+          onDone={closeCreateWorkspace}
+          onCancel={closeCreateWorkspace}
+        />
+      </Dialog>
     </div>
   );
 }

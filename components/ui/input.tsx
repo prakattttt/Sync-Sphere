@@ -12,7 +12,7 @@ export function Input({ className, type = "text", ...props }: InputProps) {
     <input
       type={type}
       className={cn(
-        "h-[42px] w-full rounded-md border border-input bg-card px-3 text-sm text-foreground transition-colors",
+        "h-10.5 w-full rounded-md border border-input bg-card px-3 text-sm text-foreground transition-colors",
         "placeholder:text-ink-meta disabled:cursor-not-allowed disabled:opacity-50",
         "aria-invalid:border-destructive",
         className,

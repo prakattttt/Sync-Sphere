@@ -6,15 +6,6 @@
 import { initialTasks } from "@/features/tasks/data/mock";
 import { getDue, isDueSoon } from "@/features/tasks/lib/dates";
 
-import type {
-  ActivityItem,
-  DocItem,
-  Member,
-  Room,
-  Task,
-  Workspace,
-} from "../types";
-
 export const currentUser = {
   /** Matches the member id of "Ada Lovelace" below. */
   id: "m1",
@@ -22,12 +13,6 @@ export const currentUser = {
   email: "ada@syncspace.dev",
   initials: "AL",
 };
-
-export const workspaces: Workspace[] = [
-  { id: "college", name: "College Project", initials: "CP", role: "owner", members: 5 },
-  { id: "studio", name: "Studio Notes", initials: "SN", role: "admin", members: 3 },
-  { id: "launch", name: "Launch Squad", initials: "LS", role: "member", members: 8 },
-];
 
 export const members: Member[] = [
   { id: "m1", name: "Ada Lovelace", initials: "AL", role: "owner", online: true, location: "Workspace home" },
