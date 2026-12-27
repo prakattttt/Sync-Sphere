@@ -14,7 +14,7 @@ const linkBase =
 export default function NotFound() {
   return (
     <main className="grid min-h-dvh place-items-center bg-background px-4 py-10">
-      <div className="flex w-full max-w-[480px] flex-col gap-6">
+      <div className="flex w-full max-w-120 flex-col gap-6">
         <Logo />
         <div className="panel space-y-5 p-6 sm:p-8">
           <span className="grid size-10 place-items-center rounded-md bg-surface-nav text-ink-body">
