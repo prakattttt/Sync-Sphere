@@ -7,8 +7,7 @@ import { useCallback, useLayoutEffect, useRef, useState } from "react";
 import { cn } from "@/lib/utils";
 import { useDismiss } from "@/lib/hooks/use-dismiss";
 import { useShellStore } from "../store";
-
-import { useWorkspaces } from "../contexts/workspace.contexts";
+import type { WorkspaceSummary } from "../types";
 
 function getInitials(name: string) {
   const words = name.trim().split(/\s+/).filter(Boolean);
@@ -24,17 +23,21 @@ function getInitials(name: string) {
   return words[0]?.slice(0, 2).toUpperCase() ?? "";
 }
 
-export function WorkspaceSwitcher() {
-  const { workspaces } = useWorkspaces();
+export function WorkspaceSwitcher({
+  workspaces,
+}: {
+  workspaces: WorkspaceSummary[];
+}) {
   const openCreateWorkspace = useShellStore(
     (state) => state.setCreateWorkspaceOpen,
   );
   const closeDrawer = useShellStore((state) => state.closeDrawer);
+  const activeId = useShellStore((state) => state.selectedWorkspaceId);
+  const setSelectedWorkspaceId = useShellStore(
+    (state) => state.setSelectedWorkspaceId,
+  );
 
   const [open, setOpen] = useState(false);
-  const [activeId, setActiveId] = useState<string | null>(
-    workspaces[0]?.id ?? null,
-  );
   const rootRef = useRef<HTMLDivElement>(null);
 
   const active =
@@ -105,7 +108,7 @@ export function WorkspaceSwitcher() {
                     role="option"
                     aria-selected={selected}
                     onClick={() => {
-                      setActiveId(workspace.id);
+                      setSelectedWorkspaceId(workspace.id);
                       setOpen(false);
                     }}
                     className={cn(

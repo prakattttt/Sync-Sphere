@@ -2,7 +2,7 @@
 
 import { X } from "lucide-react";
 import { AnimatePresence, motion } from "motion/react";
-import { useCallback, useLayoutEffect, useRef } from "react";
+import { useCallback, useEffect, useLayoutEffect, useRef } from "react";
 
 import { Button } from "@/components/ui/button";
 import { Dialog } from "@/components/ui/dialog";
@@ -10,11 +10,20 @@ import { easeOut } from "@/lib/motion";
 import { useDismiss } from "@/lib/hooks/use-dismiss";
 
 import { useShellStore } from "../store";
+import type { RoomSummary, WorkspaceSummary } from "../types";
 import { CreateWorkspaceForm } from "./create-workspace";
 import { SidebarContent } from "./sidebar-content";
 import { Topbar } from "./topbar";
 
-export function AppShell({ children }: { children: React.ReactNode }) {
+export function AppShell({
+  children,
+  workspaces,
+  rooms,
+}: {
+  children: React.ReactNode;
+  workspaces: WorkspaceSummary[];
+  rooms: RoomSummary[];
+}) {
   const drawerOpen = useShellStore((state) => state.drawerOpen);
   const closeDrawer = useShellStore((state) => state.closeDrawer);
   const createWorkspaceOpen = useShellStore(
@@ -37,6 +46,20 @@ export function AppShell({ children }: { children: React.ReactNode }) {
     return () => useShellStore.getState().closeDrawer();
   }, []);
 
+  useEffect(() => {
+    const restoreSelectedWorkspace = async () => {
+      await useShellStore.persist.rehydrate();
+
+      const { selectedWorkspaceId, setSelectedWorkspaceId } =
+        useShellStore.getState();
+      if (!workspaces.some((workspace) => workspace.id === selectedWorkspaceId)) {
+        setSelectedWorkspaceId(workspaces[0]?.id ?? null);
+      }
+    };
+
+    void restoreSelectedWorkspace();
+  }, [workspaces]);
+
   return (
     <div className="min-h-dvh lg:grid lg:grid-cols-[var(--sidebar-width)_minmax(0,1fr)]">
       <a
@@ -50,7 +73,7 @@ export function AppShell({ children }: { children: React.ReactNode }) {
         aria-label="Sidebar"
         className="sticky top-0 hidden h-dvh border-r bg-sidebar lg:block"
       >
-        <SidebarContent />
+        <SidebarContent workspaces={workspaces} rooms={rooms} />
       </aside>
 
       <AnimatePresence>
@@ -88,7 +111,7 @@ export function AppShell({ children }: { children: React.ReactNode }) {
                 <X aria-hidden />
               </Button>
 
-              <SidebarContent />
+              <SidebarContent workspaces={workspaces} rooms={rooms} />
             </motion.aside>
           </div>
         ) : null}

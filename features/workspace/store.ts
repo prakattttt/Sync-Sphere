@@ -1,4 +1,5 @@
 import { create } from "zustand";
+import { createJSONStorage, persist } from "zustand/middleware";
 
 type ShellState = {
   /** Mobile/tablet navigation drawer. Desktop sidebar is always visible. */
@@ -10,6 +11,8 @@ type ShellState = {
   setCreateWorkspaceOpen: (open: boolean) => void;
   createRoomOpen: boolean;
   setCreateRoomOpen: (open: boolean) => void;
+  selectedWorkspaceId: string | null;
+  setSelectedWorkspaceId: (workspaceId: string | null) => void;
 };
 
 /**
@@ -19,13 +22,29 @@ type ShellState = {
  * the shell.
  */
 
-export const useShellStore = create<ShellState>()((set) => ({
-  drawerOpen: false,
-  openDrawer: () => set({ drawerOpen: true }),
-  closeDrawer: () => set({ drawerOpen: false }),
+export const useShellStore = create<ShellState>()(
+  persist(
+    (set) => ({
+      drawerOpen: false,
+      openDrawer: () => set({ drawerOpen: true }),
+      closeDrawer: () => set({ drawerOpen: false }),
 
-  createWorkspaceOpen: false,
-  setCreateWorkspaceOpen: (createWorkspaceOpen) => set({ createWorkspaceOpen }),
-  createRoomOpen: false,
-  setCreateRoomOpen: (createRoomOpen) => set({ createRoomOpen }),
-}));
+      createWorkspaceOpen: false,
+      setCreateWorkspaceOpen: (createWorkspaceOpen) =>
+        set({ createWorkspaceOpen }),
+      createRoomOpen: false,
+      setCreateRoomOpen: (createRoomOpen) => set({ createRoomOpen }),
+      selectedWorkspaceId: null,
+      setSelectedWorkspaceId: (selectedWorkspaceId) =>
+        set({ selectedWorkspaceId }),
+    }),
+    {
+      name: "sync-sphere-workspace",
+      storage: createJSONStorage(() => localStorage),
+      partialize: (state) => ({
+        selectedWorkspaceId: state.selectedWorkspaceId,
+      }),
+      skipHydration: true,
+    },
+  ),
+);

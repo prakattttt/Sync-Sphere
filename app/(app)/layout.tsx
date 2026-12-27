@@ -2,10 +2,10 @@ import { redirect } from "next/navigation";
 import { Suspense } from "react";
 
 import { getSession } from "@/features/auth/auth-session";
+import { getMyRooms } from "@/features/workspace/actions/rooms.actions";
 import { getMyWorkspaces } from "@/features/workspace/actions/workspace.actions";
 import { AppShell } from "@/features/workspace/components/app-shell";
 import { AppShellSkeleton } from "@/features/workspace/components/app-shell-skeleton";
-import { WorkspaceProvider } from "@/features/workspace/contexts/workspace.contexts";
 import { ROUTES } from "@/lib/constants";
 
 export default function AppLayout({ children }: { children: React.ReactNode }) {
@@ -21,13 +21,17 @@ async function AuthedShell({ children }: { children: React.ReactNode }) {
   const session = await getSession();
   if (!session?.user?.id) redirect(ROUTES.login);
 
-  const result = await getMyWorkspaces();
+  const [workspace, room] = await Promise.all([
+    getMyWorkspaces(),
+    getMyRooms(),
+  ]);
 
-  if (!result.ok) throw new Error(result.message);
+  if (!workspace.ok) throw new Error(workspace.message);
+  if (!room.ok) throw new Error(room.message);
 
   return (
-    <WorkspaceProvider workspaces={result.data}>
-      <AppShell>{children}</AppShell>
-    </WorkspaceProvider>
+    <AppShell workspaces={workspace.data} rooms={room.data}>
+      {children}
+    </AppShell>
   );
 }

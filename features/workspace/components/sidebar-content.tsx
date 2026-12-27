@@ -16,8 +16,9 @@ import { Avatar } from "@/components/ui/avatar";
 import { Logo } from "@/components/shared/logo";
 import { ROUTES } from "@/lib/constants";
 
-import { currentUser, rooms } from "../data/mock";
+import { currentUser } from "../data/mock";
 import { useShellStore } from "../store";
+import type { RoomSummary, WorkspaceSummary } from "../types";
 import { WorkspaceSwitcher } from "./workspace-switcher";
 import { logOutUser } from "@/features/auth/api";
 
@@ -29,9 +30,28 @@ const NAV: { href: string; label: string; Icon: LucideIcon }[] = [
 ];
 
 /** Sidebar body, shared by the fixed desktop sidebar and the mobile drawer. */
-export function SidebarContent() {
+export function SidebarContent({
+  workspaces,
+  rooms,
+}: {
+  workspaces: WorkspaceSummary[];
+  rooms: RoomSummary[];
+}) {
   const pathname = usePathname();
   const closeDrawer = useShellStore((state) => state.closeDrawer);
+  const selectedWorkspaceId = useShellStore(
+    (state) => state.selectedWorkspaceId,
+  );
+  const activeWorkspace =
+    workspaces.find((workspace) => workspace.id === selectedWorkspaceId) ??
+    workspaces[0];
+  const activeRooms = rooms.filter(
+    (room) => room.workspaceId === activeWorkspace?.id,
+  );
+
+  const addRoom = () => {
+    // Room creation is not wired up yet.
+  };
 
   const logout = async () => {
     const response = await logOutUser();
@@ -54,7 +74,7 @@ export function SidebarContent() {
       </div>
 
       <div className="px-3 pb-3">
-        <WorkspaceSwitcher />
+        <WorkspaceSwitcher workspaces={workspaces} />
       </div>
 
       <nav
@@ -84,13 +104,14 @@ export function SidebarContent() {
             <button
               type="button"
               aria-label="Create room"
+              onClick={addRoom}
               className="grid size-6 place-items-center rounded-sm text-ink-meta transition-colors hover:bg-background hover:text-foreground"
             >
               <Plus className="size-4" aria-hidden />
             </button>
           </div>
           <ul className="space-y-0.5">
-            {rooms.map((room) => {
+            {activeRooms.map((room) => {
               const href = ROUTES.room(room.slug);
               const active = pathname === href;
               return (
@@ -104,16 +125,22 @@ export function SidebarContent() {
                   >
                     <span className="row-prefix">#</span>
                     <span className="truncate">{room.name}</span>
-                    {room.unread > 0 ? (
+                    {/* {Later for unread messages} */}
+                    {/* {room.unread > 0 ? (
                       <span className="type-label-sm ml-auto grid h-4 min-w-4 place-items-center rounded-full bg-tertiary px-1 text-tertiary-foreground">
                         <span className="sr-only">{room.unread} unread</span>
                         <span aria-hidden>{room.unread}</span>
                       </span>
-                    ) : null}
+                    ) : null} */}
                   </Link>
                 </li>
               );
             })}
+            {activeRooms.length === 0 ? (
+              <li className="px-3 py-1 text-[13px] text-ink-meta">
+                No rooms yet.
+              </li>
+            ) : null}
           </ul>
         </div>
       </nav>
